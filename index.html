@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF8EC">
+<title>Kenali Perasaanmu — AR Emosi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }
+</script>
+</head>
+<body>
+
+<!-- ============ 0. BERANDA (dibuka tanpa QR / untuk guru & demo) ============ -->
+<section class="layar layar-terang" id="layar-beranda">
+  <div class="hiasan" aria-hidden="true">
+    <span class="doodle bintang d1"></span>
+    <span class="doodle bintang d2"></span>
+    <span class="doodle bintang d3"></span>
+    <span class="doodle awan d4"></span>
+    <span class="doodle hati d5">♥</span>
+  </div>
+  <div class="isi-gulir beranda">
+    <header class="beranda-hero">
+      <div class="hero-teks">
+        <p class="label-kecil">AR emosi · untuk anak 7–10 tahun</p>
+        <h1 class="judul-besar">Kenali<br><span class="sorot">Perasaanmu</span></h1>
+        <p class="teks-redup">Scan kartu di buku, lalu ajak teman perasaanmu muncul. Belum punya buku? Pilih salah satu di bawah, ya.</p>
+        <div class="langkah" aria-label="Tiga langkah bermain">
+          <div class="langkah-item"><span class="langkah-nomor">1</span><span>Scan kartu</span></div>
+          <div class="langkah-item"><span class="langkah-nomor">2</span><span>Arahkan kamera</span></div>
+          <div class="langkah-item"><span class="langkah-nomor">3</span><span>Tebak ekspresi</span></div>
+        </div>
+      </div>
+      <div class="hero-maskot" aria-hidden="true">
+        <div class="hero-stiker hero-stiker-sedih" id="hero-sedih"></div>
+        <div class="hero-stiker hero-stiker-marah" id="hero-marah"></div>
+        <div class="hero-stiker hero-stiker-bahagia" id="hero-bahagia"></div>
+        <span class="hero-hai">Hai!</span>
+        <span class="hero-bintang">✦</span>
+      </div>
+    </header>
+
+    <div class="daftar-bungkus">
+      <h2 class="daftar-label">Pilih teman perasaanmu</h2>
+      <div class="daftar-emosi" id="daftar-emosi"></div>
+    </div>
+
+    <section class="album" aria-label="Album stiker" id="album-beranda">
+      <div class="album-kepala">
+        <div>
+          <span class="album-label">Album stiker</span>
+          <small class="album-sub">Tempel stikermu di sini</small>
+        </div>
+        <span class="album-hitung" id="album-hitung">0 / 3</span>
+      </div>
+      <div class="baris-stiker" id="stiker-beranda"></div>
+      <p class="album-pesan" id="album-pesan">Stiker pertamamu masih menunggu. Ayo cari!</p>
+    </section>
+
+    <a class="tautan-guru" href="cetak.html"><span class="tautan-ikon" aria-hidden="true">🖨️</span> Untuk guru: cetak kartu QR</a>
+    <p class="kaki-pesan">Semua perasaan boleh, kok. ♥</p>
+  </div>
+</section>
+
+<!-- ============ 1. SIAP (setelah QR di-scan) ============ -->
+<section class="layar layar-terang" id="layar-siap">
+  <div class="hiasan" aria-hidden="true">
+    <span class="doodle bintang d1"></span>
+    <span class="doodle bintang d2"></span>
+    <span class="doodle awan d4"></span>
+  </div>
+  <button class="tombol-x gelap" data-ke="beranda" aria-label="Tutup">×</button>
+  <div class="isi-tengah">
+    <div class="potret">
+      <canvas id="wajah-siap" width="320" height="320" aria-hidden="true"></canvas>
+      <span class="potret-label" aria-hidden="true">Hai!</span>
+    </div>
+    <p class="label-kecil gelap" id="siap-label">Kartu 1 dari 3</p>
+    <h2 class="judul-sedang gelap" id="siap-judul">Halo! Ini kartu Bahagia.</h2>
+    <p class="teks-redup gelap">Temanmu akan muncul di atas kartu. Izinkan kamera, lalu arahkan HP ke kartu yang tadi kamu scan.</p>
+    <p class="catatan-kecil"><span aria-hidden="true">🔒</span> Kamera cuma dipakai saat memindai kartu.</p>
+  </div>
+  <div class="bawah">
+    <button class="tombol utama" id="btn-kamera"><span aria-hidden="true">📷</span> Nyalakan kamera</button>
+    <button class="tombol garis" id="btn-tanpa-kamera">Lihat tanpa kamera</button>
+    <p class="status-kecil" id="status-siap" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- ============ 2–3. KAMERA AR  /  TANPA KAMERA ============ -->
+<section class="layar gelap-penuh" id="layar-kamera">
+  <div id="wadah-ar"></div>
+  <div id="wadah-3d" class="wadah-panggung"></div>
+
+  <div class="bar-atas">
+    <button class="tombol-x" id="btn-tutup-kamera" aria-label="Tutup">×</button>
+    <span class="chip" id="chip-status" role="status" aria-live="polite">menyiapkan…</span>
+    <span class="spacer"></span>
+  </div>
+
+  <!-- panduan arahkan kamera -->
+  <div id="panduan">
+    <div class="bingkai-panduan" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+      <canvas id="panduan-kartu" width="240" height="240"></canvas>
+    </div>
+    <div class="lembar">
+      <div class="ikon-bulat" aria-hidden="true">→</div>
+      <div>
+        <b id="panduan-judul">Arahkan ke kartu tadi</b>
+        <p id="panduan-teks">Begitu kartunya dikenali, karakternya langsung muncul.</p>
+        <div class="bilah" id="bilah-siap"><i></i></div>
+      </div>
+    </div>
+    <button class="tombol teks terang" id="btn-panduan-tanpa" hidden>Kartu tidak terbaca? Lihat tanpa kamera</button>
+  </div>
+
+  <!-- pesan galat kamera -->
+  <div id="galat-kamera" class="lembar-galat" hidden>
+    <b>Kamera belum bisa dipakai</b>
+    <p id="galat-teks">Izinkan kamera di browser, lalu coba lagi.</p>
+    <button class="tombol utama" id="btn-coba-lagi">Coba lagi</button>
+    <button class="tombol teks" id="btn-galat-tanpa">Lihat tanpa kamera</button>
+  </div>
+
+  <!-- panel penjelasan -->
+  <div id="panel-info" class="panel-bawah" hidden>
+    <button class="pegangan" id="btn-lipat" aria-label="Lipat panel" aria-controls="isi-info" aria-expanded="true"><i></i></button>
+    <div class="kepala-panel">
+      <div class="panel-identitas">
+        <span class="panel-wajah"><canvas id="info-wajah" width="120" height="120" aria-hidden="true"></canvas></span>
+        <div>
+          <h2 class="nama-emosi" id="info-nama">Bahagia</h2>
+          <p class="sub" id="info-sub">emosi menyenangkan · 1 dari 3</p>
+        </div>
+      </div>
+      <button class="tombol-bulat tombol-suara" id="btn-bacakan" aria-label="Bacakan penjelasan"><span aria-hidden="true">🔊</span></button>
+    </div>
+    <dl class="isi-info" id="isi-info">
+      <div class="fakta"><dt>Apa itu</dt><dd id="info-apa"></dd></div>
+      <div class="fakta"><dt>Ciri</dt><dd id="info-ciri"></dd></div>
+      <div class="fakta"><dt>Contoh</dt><dd id="info-contoh"></dd></div>
+      <div class="fakta"><dt>Coba ini</dt><dd id="info-coba"></dd></div>
+    </dl>
+    <button class="tombol utama" id="btn-main">Main: tebak ekspresi</button>
+  </div>
+</section>
+
+<!-- ============ 4–5. QUIZ ============ -->
+<section class="layar layar-kuis" id="layar-quiz">
+  <div class="panggung-hias" aria-hidden="true">
+    <span class="panggung-spot"></span>
+    <span class="panggung-bintang pb1">✦</span>
+    <span class="panggung-bintang pb2">✦</span>
+    <span class="panggung-bintang pb3">✦</span>
+    <span class="panggung-bintang pb4">✦</span>
+  </div>
+  <div class="bar-atas bar-kuis">
+    <button class="tombol-x gelap" id="btn-tutup-quiz" aria-label="Tutup">×</button>
+    <span class="judul-bar">tebak ekspresi</span>
+    <span class="skor" id="skor" aria-live="polite">0 / 3</span>
+  </div>
+  <div class="kartu-soal">
+    <small id="soal-ke">Soal 1 dari 3</small>
+    <b id="soal-teks">Ekspresi ini apa?</b>
+  </div>
+  <div id="wadah-quiz" class="wadah-panggung"></div>
+  <div class="kilau" id="kilau" hidden aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+  <div class="area-jawab">
+    <div class="pilihan" id="pilihan" role="group" aria-label="Pilihan jawaban"></div>
+    <div class="umpan" id="umpan" hidden role="status" aria-live="polite">
+      <p id="umpan-teks"></p>
+      <button class="tombol utama" id="btn-lanjut-soal">Soal berikutnya</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. HASIL ============ -->
+<section class="layar layar-terang layar-hasil" id="layar-hasil">
+  <div class="konfeti" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+  <div class="isi-tengah hasil-tengah">
+    <div class="sertifikat">
+      <span class="sertifikat-label">Sertifikat perasaan</span>
+      <div class="skor-besar"><span id="hasil-angka">3</span><small>/ 3</small></div>
+      <p class="teks-hasil" id="hasil-teks">Semua pas.</p>
+      <p class="teks-stiker" id="hasil-stiker">Kamu dapat stiker Bahagia!</p>
+      <div class="baris-stiker" id="stiker-hasil"></div>
+      <p class="hasil-album" id="hasil-album">Album stiker: 1 dari 3</p>
+      <div class="album-bilah" id="album-bilah" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+    <p class="hasil-pesan">Semua perasaan boleh, kok. ♥</p>
+  </div>
+  <div class="bawah">
+    <button class="tombol utama" id="btn-main-lagi">Main lagi</button>
+    <button class="tombol garis" id="btn-berikutnya">Emosi berikutnya</button>
+  </div>
+</section>
+
+<!-- ============ 7. LANJUT KE KARTU BERIKUTNYA ============ -->
+<section class="layar layar-terang" id="layar-lanjut">
+  <div class="hiasan" aria-hidden="true">
+    <span class="doodle bintang d1"></span>
+    <span class="doodle bintang d3"></span>
+    <span class="doodle awan d4"></span>
+  </div>
+  <button class="tombol-x gelap" data-ke="hasil" aria-label="Kembali">×</button>
+  <div class="isi-tengah">
+    <p class="label-kecil gelap">emosi berikutnya</p>
+    <h2 class="judul-sedang gelap" id="lanjut-judul">Buka halaman Sedih</h2>
+    <div class="halaman-buku">
+      <canvas id="lanjut-kartu" width="400" height="400" role="img" aria-label="Contoh kartu emosi berikutnya"></canvas>
+      <span class="halaman-label" aria-hidden="true">Scan aku</span>
+    </div>
+    <p class="teks-redup gelap" id="lanjut-teks">Cari kartu ini di buku, lalu scan QR-nya pakai kamera HP.</p>
+  </div>
+  <div class="bawah">
+    <button class="tombol garis" id="btn-pilih-langsung">Atau buka langsung di sini</button>
+  </div>
+</section>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
