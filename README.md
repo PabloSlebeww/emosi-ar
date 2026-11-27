@@ -46,9 +46,10 @@ Buka app.netlify.com/drop lalu seret folder ini ke sana. Alamat https langsung j
 
 ## Cetak kartu
 
-1. Buka `https://alamat-kamu/cetak.html` **dari alamat online**, jangan dari file, supaya QR-nya mengarah ke web kamu.
-2. Klik **Cetak / simpan PDF**, pilih skala **100%**.
-3. Kotaknya 12 × 12 cm (paling kecil 8 cm). Kertas doff lebih bagus daripada glossy.
+1. Buka `https://pabloslebeww.github.io/emosi-ar/cetak.html` (atau alamat hosting kamu). Boleh juga dibuka dari localhost — alamat QR tinggal diisi manual.
+2. Di kotak **Alamat web yang dipasang di QR**, isi alamat web aplikasi. Kalau halaman cetak dibuka dari alamat https hosting, kolom ini sudah terisi otomatis. Kalau dibuka dari localhost, kolomnya memakai alamat GitHub Pages sebagai contoh — ganti dengan alamat kamu, lalu klik **Pakai & gambar QR**.
+3. Klik **Cetak / simpan PDF**, pilih skala **100%**.
+4. Kotaknya 12 × 12 cm (paling kecil 8 cm). Kertas doff lebih bagus daripada glossy.
 
 Penting: QR berisi alamat web. **Kalau alamat web berubah, cetak ulang kartunya.** Gambar kotak juga jangan diedit, karena aplikasi menggambar ulang kotak yang sama persis untuk dikenali kamera.
 
