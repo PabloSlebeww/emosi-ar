@@ -53,11 +53,29 @@
     padding: 2px 7px; border-radius: 7px; font-size: 13px;
     word-break: break-all; color: var(--tinta);
   }
-  .peringatan {
-    background: #FFE4DB; border: 2px solid #EFA98F; color: #7A2A1B;
-    border-radius: 16px; padding: 13px 15px; margin: 14px 0; line-height: 1.55;
+  .alamat-kartu {
+    background: #FFF7E2; border: 2px solid var(--tinta);
+    border-radius: 20px; padding: 16px 18px; margin: 16px 0;
   }
-  .peringatan[hidden] { display: none; }
+  .alamat-kartu > label {
+    display: block; font-family: var(--display); font-size: 18px;
+    font-weight: 700; margin-bottom: 9px;
+  }
+  .alamat-baris { display: flex; gap: 9px; flex-wrap: wrap; }
+  .alamat-baris input {
+    flex: 1 1 260px; min-width: 0;
+    font: 600 15px var(--sans); color: var(--tinta);
+    background: #fff; border: 2px solid var(--garis); border-radius: 13px;
+    padding: 12px 14px;
+  }
+  .alamat-baris input:focus { outline: 3px solid rgba(244, 194, 68, .5); border-color: var(--kuning-gelap); }
+  .alamat-baris .tombol { margin: 0; padding: 12px 20px; }
+  .alat .alamat-status { margin: 11px 0 0; font-size: 14px; font-weight: 700; line-height: 1.5; }
+  .alamat-status.ok { color: #2C6B3F; }
+  .alamat-status.ingat { color: #8A5A00; }
+  .alamat-status.galat { color: #9B2C1A; }
+  .alat .alamat-asal { margin: 5px 0 0; font-size: 13px; }
+  .alat .alamat-contoh { margin: 7px 0 0; font-size: 13px; }
   .tombol {
     display: inline-block; background: var(--kuning); color: var(--tinta);
     border: 2px solid var(--tinta); border-radius: 16px;
@@ -163,13 +181,24 @@
 <div class="alat">
   <h1>Cetak kartu buat buku</h1>
   <p>Setiap halaman berisi satu emosi. Kotak bergambar di tengah adalah <b>QR</b> sekaligus <b>penanda AR</b>: anak scan QR-nya, lalu karakter muncul berdiri di atas kotak yang sama.</p>
-  <p>QR mengarah ke: <code id="alamat"></code></p>
-  <div class="peringatan" id="peringatan" hidden></div>
+
+  <div class="alamat-kartu">
+    <label for="input-alamat">Alamat web yang dipasang di QR</label>
+    <div class="alamat-baris">
+      <input id="input-alamat" type="url" inputmode="url" spellcheck="false" autocomplete="off"
+             placeholder="https://nama.github.io/emosi-ar/">
+      <button class="tombol" id="btn-pakai">Pakai &amp; gambar QR</button>
+    </div>
+    <p class="alamat-status" id="alamat-status" role="status" aria-live="polite"></p>
+    <p class="alamat-contoh">Contoh: <code>https://pabloslebeww.github.io/emosi-ar/</code></p>
+  </div>
+
   <ul>
+    <li>Isi alamat dengan alamat web aplikasi yang <b>sudah online</b>. Alamat satu ini dipakai untuk semua kartu.</li>
     <li>Cetak ukuran asli (skala 100%, jangan "fit to page"). Kotaknya 12 × 12 cm. Paling kecil 8 cm.</li>
     <li>Pakai kertas doff (tidak mengilap) supaya tidak silau kena lampu.</li>
     <li>Jangan ubah, potong, atau tempeli kotaknya. Kalau berubah, karakter tidak akan muncul.</li>
-    <li>Kalau alamat web berubah (pindah hosting), cetak ulang kartunya.</li>
+    <li>Kalau alamat web berubah (pindah hosting), ganti alamatnya di atas lalu cetak ulang kartunya.</li>
   </ul>
   <button class="tombol" onclick="window.print()">Cetak / simpan PDF</button>
   <a class="tombol garis" href="./">Buka aplikasi</a>
@@ -179,42 +208,98 @@
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }</script>
 <script type="module">
   import { EMOSI, URUTAN } from './js/data.js';
-  import { kanvasPenanda, isiQR, alamatDasar } from './js/kartu.js';
+  import { kanvasPenanda, alamatDasar } from './js/kartu.js';
 
-  document.getElementById('alamat').textContent = alamatDasar() + '?e=…';
-  const p = document.getElementById('peringatan');
-  if (location.protocol === 'file:') {
-    p.hidden = false;
-    p.innerHTML = '<b>Halaman ini dibuka dari file di komputer.</b> QR-nya akan mengarah ke file lokal dan tidak bisa dibuka HP. Upload dulu ke hosting (GitHub Pages / Vercel), lalu buka <code>cetak.html</code> dari alamat web itu.';
-  } else if (location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(location.hostname)) {
-    p.hidden = false;
-    p.innerHTML = '<b>Alamat ini belum https.</b> Kamera HP hanya jalan di alamat https://. Buka halaman cetak ini dari alamat https supaya QR-nya benar.';
-  } else if (['localhost', '127.0.0.1'].includes(location.hostname)) {
-    p.hidden = false;
-    p.innerHTML = '<b>Ini alamat localhost.</b> Cocok buat uji di komputer, tapi QR-nya tidak bisa dibuka HP. Untuk dicetak, buka dari alamat hosting.';
+  const KUNCI_SIMPAN = 'emosi-ar-alamat-cetak';
+  const ALAMAT_BAWAAN = 'https://pabloslebeww.github.io/emosi-ar/';
+
+  const input = document.getElementById('input-alamat');
+  const statusEl = document.getElementById('alamat-status');
+  const wadah = document.getElementById('halaman-halaman');
+
+  // Rapikan alamat jadi bentuk baku: https, diakhiri garis miring.
+  function rapikanAlamat(teks) {
+    let t = (teks || '').trim();
+    if (!t) return null;
+    if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+    let u;
+    try { u = new URL(t); } catch { return null; }
+    if (u.protocol !== 'https:') return null;
+    if (!u.hostname.includes('.')) return null;
+    let jalur = u.pathname.replace(/index\.html$/i, '');
+    if (!jalur.endsWith('/')) jalur += '/';
+    return u.origin + jalur;
   }
 
-  const wadah = document.getElementById('halaman-halaman');
-  URUTAN.forEach((id, i) => {
-    const e = EMOSI[id];
-    const hal = document.createElement('section');
-    hal.className = 'halaman';
-    hal.style.setProperty('--aksen', e.warna);
-    hal.style.setProperty('--aksen-gelap', e.warnaGelap);
-    hal.style.setProperty('--aksen-muda', e.warnaMuda || '#FFF1BF');
-    const img = new Image();
-    img.className = 'penanda';
-    img.alt = 'Kartu ' + e.nama;
-    img.src = kanvasPenanda(id, 1600, isiQR(id)).toDataURL('image/png');
-    hal.innerHTML = `
-      <div class="kepala"><span>Bab 2 — Perasaanku</span><span class="bulat">${i + 1}</span></div>
-      <div class="kalimat"><span class="label-emosi">${e.nama}</span><br>${e.kalimatBuku[0]}<br>${e.kalimatBuku[1].replace('seperti ini', '<em>seperti ini</em>')}</div>`;
-    hal.appendChild(img);
-    hal.insertAdjacentHTML('beforeend', `
-      <div class="scan"><div class="ikon">📷</div><div><b>Scan aku</b><span>Arahkan kamera HP ke kotak ini, tap link yang muncul, lalu arahkan lagi ke kotak yang sama.</span></div></div>
-      <div class="kaki"><span>emosi ${e.nama.toLowerCase()}</span><span>kotak ini penanda AR — jangan ditutup</span></div>`);
-    wadah.appendChild(hal);
-  });
+  function dariAlamatHalaman() {
+    if (location.protocol !== 'https:') return null;
+    if (['localhost', '127.0.0.1'].includes(location.hostname)) return null;
+    return rapikanAlamat(alamatDasar());
+  }
+
+  function alamatTersimpan() {
+    try { return rapikanAlamat(localStorage.getItem(KUNCI_SIMPAN)); } catch { return null; }
+  }
+
+  function setStatus(teks, kelas) {
+    statusEl.textContent = teks;
+    statusEl.className = 'alamat-status ' + kelas;
+  }
+
+  function gambarSemua(alamat) {
+    wadah.innerHTML = '';
+    URUTAN.forEach((id, i) => {
+      const e = EMOSI[id];
+      const hal = document.createElement('section');
+      hal.className = 'halaman';
+      hal.style.setProperty('--aksen', e.warna);
+      hal.style.setProperty('--aksen-gelap', e.warnaGelap);
+      hal.style.setProperty('--aksen-muda', e.warnaMuda || '#FFF1BF');
+      const img = new Image();
+      img.className = 'penanda';
+      img.alt = 'Kartu ' + e.nama;
+      img.src = kanvasPenanda(id, 1600, alamat + '?e=' + id).toDataURL('image/png');
+      hal.innerHTML = `
+        <div class="kepala"><span>Bab 2 — Perasaanku</span><span class="bulat">${i + 1}</span></div>
+        <div class="kalimat"><span class="label-emosi">${e.nama}</span><br>${e.kalimatBuku[0]}<br>${e.kalimatBuku[1].replace('seperti ini', '<em>seperti ini</em>')}</div>`;
+      hal.appendChild(img);
+      hal.insertAdjacentHTML('beforeend', `
+        <div class="scan"><div class="ikon">📷</div><div><b>Scan aku</b><span>Arahkan kamera HP ke kotak ini, tap link yang muncul, lalu arahkan lagi ke kotak yang sama.</span></div></div>
+        <div class="kaki"><span>emosi ${e.nama.toLowerCase()}</span><span>kotak ini penanda AR — jangan ditutup</span></div>`);
+      wadah.appendChild(hal);
+    });
+  }
+
+  function pasangAlamat(alamat, pesan, kelas) {
+    input.value = alamat;
+    gambarSemua(alamat);
+    setStatus(pesan, kelas);
+  }
+
+  const halamanIni = dariAlamatHalaman();
+  const tersimpan = alamatTersimpan();
+  if (halamanIni) {
+    pasangAlamat(halamanIni, 'Alamat ini diambil otomatis dari halaman yang sedang dibuka. QR di semua kartu mengarah ke sini.', 'ok');
+  } else {
+    const awal = tersimpan || ALAMAT_BAWAAN;
+    const berasalDari = tersimpan ? 'alamat yang terakhir kamu pakai' : 'alamat contoh GitHub Pages';
+    pasangAlamat(awal,
+      `Halaman ini dibuka dari ${location.protocol === 'file:' ? 'file di komputer' : 'localhost'}, jadi alamatnya tidak bisa dipakai HP. QR memakai ${berasalDari} — ganti di atas kalau alamat web kamu berbeda.`,
+      'ingat');
+  }
+
+  function pakai() {
+    const alamat = rapikanAlamat(input.value);
+    if (!alamat) {
+      setStatus('Alamat belum benar. Tulis alamat web lengkap, misalnya https://nama.github.io/emosi-ar/', 'galat');
+      input.focus();
+      return;
+    }
+    try { localStorage.setItem(KUNCI_SIMPAN, alamat); } catch {}
+    pasangAlamat(alamat, 'QR sudah digambar ulang dengan alamat ini. Sekarang aman untuk dicetak.', 'ok');
+  }
+  document.getElementById('btn-pakai').addEventListener('click', pakai);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pakai(); } });
 </script>
 </body>
 </html>
